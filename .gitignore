@@ -1,0 +1,17 @@
+# ESP-IDF build and generated files
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+
+# Clangd / IDE / editor caches
+.cache/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+._*

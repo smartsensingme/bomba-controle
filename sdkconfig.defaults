@@ -1,0 +1,32 @@
+# ==============================================================================
+# Console (USB-C nativa da ESP32-S3-SUPERMINI)
+# ==============================================================================
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# ==============================================================================
+# Desempenho e Posicionamento em IRAM
+# ==============================================================================
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_FREERTOS_IN_IRAM=y
+CONFIG_RINGBUF_IN_IRAM=y
+
+# Controlador PI (embedded_pidr) em IRAM/DRAM interna
+CONFIG_EMBEDDED_PIDR_IN_IRAM=y
+
+# ==============================================================================
+# Driver da Ponte H (esp-engine-driver- / BTS7960 / IBT-2)
+# ==============================================================================
+CONFIG_ENGINE_PWM_FREQ_HZ=20000
+CONFIG_ENGINE_PIN_RPWM=4
+CONFIG_ENGINE_PIN_LPWM=5
+CONFIG_ENGINE_PIN_ENABLE=6
+CONFIG_ENGINE_DIRECTION_DEAD_TIME_US=50
+
+# Monitoramento de corrente da ponte H DESABILITADO (ADC1 reservado a malha)
+CONFIG_ENGINE_CURRENT_SENSE_ENABLE=n
+
+# Apenas control_loop_task (Core 1) aciona a ponte H -> sem mutex e caminho
+# critico do driver em IRAM (cache-safe)
+CONFIG_ENGINE_THREAD_SAFE=n
+CONFIG_ENGINE_CACHE_SAFE_CONTROL=y

@@ -1,0 +1,8 @@
+## IDF Component Manager Manifest File
+dependencies:
+  idf:
+    version: ">=6.0"
+  embedded_pidr:
+    git: https://github.com/smartsensingme/embedded_pidr.git
+  esp_engine_driver:
+    git: https://github.com/smartsensingme/esp-engine-driver-.git

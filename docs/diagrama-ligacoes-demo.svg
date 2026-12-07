@@ -1,0 +1,332 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="780" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <rect x="24" y="18" width="1152" height="72" rx="10" fill="#0f172a"/>
+  <text x="48" y="48" fill="#ffffff" font-size="22" font-weight="700">Diagrama de Ligações Externas — bomba-controle (Modo Demo HIL + Ponte H)</text>
+  <text x="48" y="72" fill="#94a3b8" font-size="13">ESP32-S3-SUPERMINI • ADC1 DMA (1000 Hz/frame) • Potenciômetro V_ref (GPIO2) • Filtro RC 2ª Ordem (GPIO7 → GPIO1) • BTS7960/IBT-2 (GPIO4/5/6)</text>
+
+  <!-- USB-C to PC Block -->
+  <g filter="url(#shadow)">
+    <rect x="465" y="108" width="230" height="44" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="580" y="128" text-anchor="middle" fill="#0369a1" font-size="13" font-weight="700">PC — USB-C Nativa (Serial/JTAG)</text>
+    <text x="580" y="144" text-anchor="middle" fill="#0c4a6e" font-size="11">Flash + Logs de sintonia a cada 20 s</text>
+  </g>
+  <line x1="580" y1="152" x2="580" y2="180" stroke="#0284c7" stroke-width="3"/>
+
+  <!-- ==================== ESP32-S3-SUPERMINI (CENTER) ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="455" y="180" width="250" height="390" rx="14" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+    <!-- USB-C Connector -->
+    <rect x="545" y="172" width="70" height="18" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+    <text x="580" y="185" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">USB-C</text>
+
+    <!-- Board Title -->
+    <text x="580" y="218" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700">ESP32-S3</text>
+    <text x="580" y="236" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">SUPERMINI</text>
+
+    <!-- MCU Chip visual -->
+    <rect x="540" y="310" width="80" height="80" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+    <text x="580" y="346" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="600">ESP32-S3</text>
+    <text x="580" y="362" text-anchor="middle" fill="#64748b" font-size="9">Core 1: Control</text>
+    <text x="580" y="375" text-anchor="middle" fill="#64748b" font-size="9">Core 0: Log 20s</text>
+  </g>
+
+  <!-- Left Pins of ESP32-S3-SUPERMINI -->
+  <!-- GPIO43, GPIO44 (unused) -->
+  <circle cx="455" cy="220" r="5" fill="#64748b"/>
+  <text x="467" y="224" fill="#94a3b8" font-size="11">GPIO43 (NC)</text>
+
+  <circle cx="455" cy="248" r="5" fill="#64748b"/>
+  <text x="467" y="252" fill="#94a3b8" font-size="11">GPIO44 (NC)</text>
+
+  <!-- GPIO1: ADC1_CH0 (V_s) -->
+  <circle cx="455" cy="285" r="6" fill="#22c55e" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="467" y="289" fill="#86efac" font-size="12" font-weight="700">GPIO1</text>
+  <text x="467" y="302" fill="#cbd5e1" font-size="9">ADC1_CH0 (V_s)</text>
+
+  <!-- GPIO2: ADC1_CH1 (V_ref) -->
+  <circle cx="455" cy="332" r="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="467" y="336" fill="#93c5fd" font-size="12" font-weight="700">GPIO2</text>
+  <text x="467" y="349" fill="#cbd5e1" font-size="9">ADC1_CH1 (V_ref)</text>
+
+  <!-- GPIO3 (unused strapping) -->
+  <circle cx="455" cy="374" r="5" fill="#f59e0b"/>
+  <text x="467" y="378" fill="#fcd34d" font-size="10">GPIO3 (NC/Strap)</text>
+
+  <!-- GPIO4: RPWM -->
+  <circle cx="455" cy="412" r="6" fill="#f97316" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="467" y="416" fill="#fdba74" font-size="12" font-weight="700">GPIO4</text>
+  <text x="467" y="429" fill="#cbd5e1" font-size="9">RPWM (+)</text>
+
+  <!-- GPIO5: LPWM -->
+  <circle cx="455" cy="454" r="6" fill="#eab308" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="467" y="458" fill="#fde047" font-size="12" font-weight="700">GPIO5</text>
+  <text x="467" y="471" fill="#cbd5e1" font-size="9">LPWM (-)</text>
+
+  <!-- GPIO6: ENABLE -->
+  <circle cx="455" cy="496" r="6" fill="#14b8a6" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="467" y="500" fill="#5eead4" font-size="12" font-weight="700">GPIO6</text>
+  <text x="467" y="513" fill="#cbd5e1" font-size="9">R_EN + L_EN</text>
+
+  <!-- GPIO7: DEMO PWM -->
+  <circle cx="455" cy="538" r="6" fill="#8b5cf6" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="467" y="542" fill="#c4b5fd" font-size="12" font-weight="700">GPIO7</text>
+  <text x="467" y="555" fill="#cbd5e1" font-size="9">LEDC PWM 12b</text>
+
+  <!-- Right Pins of ESP32-S3-SUPERMINI -->
+  <!-- 5V -->
+  <circle cx="705" cy="220" r="6" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="693" y="224" text-anchor="end" fill="#fca5a5" font-size="12" font-weight="700">5V</text>
+
+  <!-- GND -->
+  <circle cx="705" cy="256" r="6" fill="#0f172a" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="693" y="260" text-anchor="end" fill="#e2e8f0" font-size="12" font-weight="700">GND</text>
+
+  <!-- 3V3 -->
+  <circle cx="705" cy="292" r="6" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="693" y="296" text-anchor="end" fill="#fca5a5" font-size="12" font-weight="700">3V3</text>
+
+  <!-- Free pins right -->
+  <circle cx="705" cy="340" r="4" fill="#64748b"/>
+  <text x="693" y="344" text-anchor="end" fill="#94a3b8" font-size="10">GPIO13..9 (NC)</text>
+  <circle cx="705" cy="370" r="5" fill="#22c55e" opacity="0.6"/>
+  <text x="693" y="374" text-anchor="end" fill="#86efac" font-size="10">GPIO8 (livre)</text>
+
+  <!-- ==================== LEFT TOP: POTENTIOMETER (V_ref) ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="36" y="130" width="320" height="190" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="36" y="130" width="320" height="32" rx="12" fill="#eff6ff"/>
+    <text x="52" y="151" fill="#1d4ed8" font-size="13" font-weight="700">1. Referência — Potenciômetro (V_ref)</text>
+
+    <!-- Potentiometer symbol -->
+    <line x1="120" y1="184" x2="120" y2="200" stroke="#dc2626" stroke-width="2.5"/>
+    <circle cx="120" cy="184" r="4" fill="#dc2626"/>
+    <text x="132" y="188" fill="#dc2626" font-size="11" font-weight="700">3V3 (da placa)</text>
+
+    <!-- Resistor body -->
+    <rect x="108" y="200" width="24" height="68" rx="3" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+    <text x="68" y="238" fill="#334155" font-size="11" font-weight="600">10 kΩ</text>
+    <text x="68" y="252" fill="#64748b" font-size="10">linear</text>
+
+    <!-- Bottom terminal to GND -->
+    <line x1="120" y1="268" x2="120" y2="292" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="106" y1="292" x2="134" y2="292" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="111" y1="298" x2="129" y2="298" stroke="#0f172a" stroke-width="2"/>
+    <line x1="116" y1="304" x2="124" y2="304" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="142" y="296" fill="#0f172a" font-size="11" font-weight="700">GND</text>
+
+    <!-- Wiper arrow -->
+    <line x1="168" y1="234" x2="135" y2="234" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+    <line x1="168" y1="234" x2="356" y2="234" stroke="#2563eb" stroke-width="2.5"/>
+    <text x="180" y="226" fill="#1d4ed8" font-size="11" font-weight="600">Cursor (0 a 3,3 V)</text>
+    <text x="180" y="250" fill="#64748b" font-size="10">Faixa linear ADC: 0 a ~3,1 V</text>
+  </g>
+
+  <!-- Wire: Potentiometer wiper -> GPIO2 -->
+  <polyline points="356,234 398,234 398,332 447,332" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+
+  <!-- ==================== LEFT BOTTOM: 2nd ORDER RC FILTER (DEMO MODE) ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="36" y="360" width="340" height="290" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="36" y="360" width="340" height="32" rx="12" fill="#f5f3ff"/>
+    <text x="52" y="381" fill="#6d28d9" font-size="13" font-weight="700">2. Modo Demo (HIL) — Filtro RC de 2ª Ordem</text>
+
+    <!-- Input label from GPIO7 -->
+    <text x="52" y="416" fill="#7c3aed" font-size="11" font-weight="700">Entrada: GPIO7 (PWM 19,5 kHz, 12 bits)</text>
+
+    <!-- Schematic: In -> R1 -> Node1 (C1 to GND) -> R2 -> Node2 (C2 to GND) -> Out to GPIO1 -->
+    <!-- Input node -->
+    <circle cx="62" cy="460" r="4" fill="#7c3aed"/>
+    <line x1="62" y1="460" x2="88" y2="460" stroke="#7c3aed" stroke-width="2.5"/>
+
+    <!-- R1 -->
+    <rect x="88" y="450" width="56" height="20" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+    <text x="116" y="443" text-anchor="middle" fill="#92400e" font-size="11" font-weight="700">R1 = 10 kΩ</text>
+
+    <!-- Node 1 -->
+    <line x1="144" y1="460" x2="196" y2="460" stroke="#475569" stroke-width="2.5"/>
+    <circle cx="170" cy="460" r="4" fill="#0f172a"/>
+
+    <!-- C1 to GND -->
+    <line x1="170" y1="460" x2="170" y2="495" stroke="#475569" stroke-width="2"/>
+    <line x1="156" y1="495" x2="184" y2="495" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="156" y1="504" x2="184" y2="504" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="170" y1="504" x2="170" y2="532" stroke="#0f172a" stroke-width="2"/>
+    <text x="130" y="503" text-anchor="end" fill="#0f172a" font-size="10" font-weight="700">C1</text>
+    <text x="130" y="516" text-anchor="end" fill="#64748b" font-size="10">100 nF</text>
+    <!-- GND 1 -->
+    <line x1="158" y1="532" x2="182" y2="532" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="162" y1="537" x2="178" y2="537" stroke="#0f172a" stroke-width="2"/>
+    <line x1="166" y1="542" x2="174" y2="542" stroke="#0f172a" stroke-width="1.5"/>
+
+    <!-- R2 -->
+    <rect x="196" y="450" width="56" height="20" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+    <text x="224" y="443" text-anchor="middle" fill="#92400e" font-size="11" font-weight="700">R2 = 10 kΩ</text>
+
+    <!-- Node 2 -->
+    <line x1="252" y1="460" x2="376" y2="460" stroke="#16a34a" stroke-width="2.5"/>
+    <circle cx="282" cy="460" r="4" fill="#0f172a"/>
+
+    <!-- C2 to GND -->
+    <line x1="282" y1="460" x2="282" y2="495" stroke="#475569" stroke-width="2"/>
+    <line x1="268" y1="495" x2="296" y2="495" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="268" y1="504" x2="296" y2="504" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="282" y1="504" x2="282" y2="532" stroke="#0f172a" stroke-width="2"/>
+    <text x="304" y="503" fill="#0f172a" font-size="10" font-weight="700">C2</text>
+    <text x="304" y="516" fill="#64748b" font-size="10">100 nF</text>
+    <!-- GND 2 -->
+    <line x1="270" y1="532" x2="294" y2="532" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="274" y1="537" x2="290" y2="537" stroke="#0f172a" stroke-width="2"/>
+    <line x1="278" y1="542" x2="286" y2="542" stroke="#0f172a" stroke-width="1.5"/>
+
+    <!-- Output label -->
+    <text x="366" y="446" text-anchor="end" fill="#15803d" font-size="11" font-weight="700">Saída V_s (0..3,0 V)</text>
+
+    <!-- Notes box -->
+    <rect x="48" y="562" width="316" height="74" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="60" y="580" fill="#334155" font-size="11" font-weight="700">Corte f_c ≈ 160 Hz • Atenuação &gt; 80 dB em 19,5 kHz</text>
+    <text x="60" y="598" fill="#475569" font-size="10.5">• Modo Demo (DEMO_MODE=1): ligar saída em GPIO1.</text>
+    <text x="60" y="615" fill="#475569" font-size="10.5">• Planta Real (DEMO_MODE=0): remover este filtro e</text>
+    <text x="68" y="629" fill="#475569" font-size="10.5">conectar o transdutor de nível diretamente em GPIO1.</text>
+  </g>
+
+  <!-- Wire: GPIO7 -> RC Filter Input (goes below board then left) -->
+  <polyline points="449,538 416,538 416,668 62,668 62,466" fill="none" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+  <text x="240" y="662" text-anchor="middle" fill="#6d28d9" font-size="11" font-weight="600">GPIO7 → Entrada do Filtro RC (LEDC PWM 12 bits / 19,5 kHz)</text>
+
+  <!-- Wire: RC Filter Output -> GPIO1 -->
+  <polyline points="376,460 386,460 386,285 447,285" fill="none" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+
+  <!-- ==================== RIGHT: BTS7960 / IBT-2 + PUMP ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="820" y="130" width="344" height="360" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="820" y="130" width="344" height="32" rx="12" fill="#fff7ed"/>
+    <text x="836" y="151" fill="#c2410c" font-size="13" font-weight="700">3. Driver Ponte H — BTS7960 / IBT-2</text>
+
+    <!-- Logic Header (left side of IBT-2) -->
+    <text x="838" y="182" fill="#64748b" font-size="10" font-weight="700">SINAIS LÓGICOS (CONECTOR 8 PINOS)</text>
+
+    <!-- VCC -->
+    <circle cx="820" cy="292" r="5" fill="#dc2626"/>
+    <text x="834" y="296" fill="#dc2626" font-size="11" font-weight="700">VCC (3,3 V lógica)</text>
+
+    <!-- GND -->
+    <circle cx="820" cy="256" r="5" fill="#0f172a"/>
+    <text x="834" y="260" fill="#0f172a" font-size="11" font-weight="700">GND (comum com ESP32)</text>
+
+    <!-- R_IS / L_IS (NC) -->
+    <circle cx="820" cy="330" r="4" fill="#94a3b8"/>
+    <text x="834" y="334" fill="#94a3b8" font-size="11">R_IS / L_IS — Não conectar (NC)</text>
+
+    <!-- RPWM -->
+    <circle cx="820" cy="370" r="5" fill="#ea580c"/>
+    <text x="834" y="374" fill="#ea580c" font-size="11" font-weight="700">RPWM (ação positiva / +)</text>
+
+    <!-- LPWM -->
+    <circle cx="820" cy="408" r="5" fill="#ca8a04"/>
+    <text x="834" y="412" fill="#a16207" font-size="11" font-weight="700">LPWM (ação negativa / -)</text>
+
+    <!-- R_EN + L_EN -->
+    <circle cx="820" cy="446" r="5" fill="#0d9488"/>
+    <text x="834" y="450" fill="#0f766e" font-size="11" font-weight="700">R_EN + L_EN (ligar juntos)</text>
+
+    <!-- Power terminals divider -->
+    <line x1="836" y1="472" x2="1148" y2="472" stroke="#e2e8f0" stroke-width="1"/>
+
+    <!-- Power Terminals inside IBT-2 right/bottom -->
+    <rect x="1030" y="195" width="118" height="122" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+    <text x="1089" y="215" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="700">POTÊNCIA (B+/B-)</text>
+    <text x="1089" y="236" text-anchor="middle" fill="#7f1d1d" font-size="11">Fonte Externa</text>
+    <text x="1089" y="252" text-anchor="middle" fill="#7f1d1d" font-size="11">do Motor DC</text>
+    <text x="1089" y="272" text-anchor="middle" fill="#b91c1c" font-size="10">(ex.: 12 V DC)</text>
+    <text x="1089" y="302" text-anchor="middle" fill="#991b1b" font-size="9.5">NÃO alimentar pela USB</text>
+
+    <rect x="1030" y="335" width="118" height="120" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="1089" y="355" text-anchor="middle" fill="#166534" font-size="11" font-weight="700">SAÍDA (M+/M-)</text>
+    <circle cx="1089" cy="392" r="22" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="1089" y="397" text-anchor="middle" fill="#166534" font-size="14" font-weight="700">M</text>
+    <text x="1089" y="432" text-anchor="middle" fill="#15803d" font-size="10.5" font-weight="600">Bomba Peristáltica</text>
+    <text x="1089" y="446" text-anchor="middle" fill="#166534" font-size="9.5">Bidirecional (±100%)</text>
+  </g>
+
+  <!-- Wires from ESP32 Right Side to IBT-2 -->
+  <!-- GND common -->
+  <line x1="711" y1="256" x2="815" y2="256" stroke="#0f172a" stroke-width="2.5"/>
+  <!-- 3V3 logic -->
+  <line x1="711" y1="292" x2="815" y2="292" stroke="#dc2626" stroke-width="2.5"/>
+
+  <!-- Wires from ESP32 Left Side (GPIO4, 5, 6) routed neatly under board to IBT-2 -->
+  <!-- GPIO4 -> RPWM -->
+  <polyline points="449,412 434,412 434,592 752,592 752,370 812,370" fill="none" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrow-orange)"/>
+  <!-- GPIO5 -> LPWM -->
+  <polyline points="449,454 426,454 426,612 770,612 770,408 812,408" fill="none" stroke="#ca8a04" stroke-width="2.5" marker-end="url(#arrow-orange)"/>
+  <!-- GPIO6 -> R_EN + L_EN -->
+  <polyline points="449,496 420,496 420,632 788,632 788,446 812,446" fill="none" stroke="#0d9488" stroke-width="2.5" marker-end="url(#arrow-teal)"/>
+
+  <!-- Labels on bottom bridge wires -->
+  <text x="580" y="587" text-anchor="middle" fill="#c2410c" font-size="10.5" font-weight="600">GPIO4 → RPWM</text>
+  <text x="580" y="607" text-anchor="middle" fill="#a16207" font-size="10.5" font-weight="600">GPIO5 → LPWM</text>
+  <text x="580" y="627" text-anchor="middle" fill="#0f766e" font-size="10.5" font-weight="600">GPIO6 → R_EN + L_EN</text>
+
+  <!-- Note on Power/GND bus to left side -->
+  <rect x="820" y="510" width="344" height="140" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="836" y="534" fill="#0f172a" font-size="12.5" font-weight="700">Checklist de Bancada (Antes de Gravar)</text>
+  <text x="836" y="556" fill="#334155" font-size="11">1. Ligar 3V3 e GND da ESP32 ao barramento da protoboard.</text>
+  <text x="836" y="575" fill="#334155" font-size="11">2. Montar potenciômetro 10 kΩ (3V3 / GND / cursor→GPIO2).</text>
+  <text x="836" y="594" fill="#334155" font-size="11">3. Montar filtro RC (GPIO7→10k→100nF→10k→100nF→GPIO1).</text>
+  <text x="836" y="613" fill="#334155" font-size="11">4. Conectar IBT-2 (GPIO4/5/6, VCC=3V3, GND comum; R_IS/L_IS NC).</text>
+  <text x="836" y="632" fill="#334155" font-size="11">5. Conectar cabo USB-C no PC (console serial nativo).</text>
+
+  <!-- ==================== FOOTER LEGEND ==================== -->
+  <rect x="24" y="692" width="1152" height="68" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="44" y="716" fill="#0f172a" font-size="12" font-weight="700">LEGENDA DE SINAIS:</text>
+
+  <line x1="185" y1="712" x2="215" y2="712" stroke="#16a34a" stroke-width="3"/>
+  <text x="222" y="716" fill="#334155" font-size="11">GPIO1 — V_s (ADC1_CH0)</text>
+
+  <line x1="385" y1="712" x2="415" y2="712" stroke="#2563eb" stroke-width="3"/>
+  <text x="422" y="716" fill="#334155" font-size="11">GPIO2 — V_ref (ADC1_CH1)</text>
+
+  <line x1="595" y1="712" x2="625" y2="712" stroke="#7c3aed" stroke-width="3"/>
+  <text x="632" y="716" fill="#334155" font-size="11">GPIO7 — Demo PWM (19,5 kHz / 12b)</text>
+
+  <line x1="860" y1="712" x2="890" y2="712" stroke="#dc2626" stroke-width="3"/>
+  <text x="897" y="716" fill="#334155" font-size="11">3V3</text>
+
+  <line x1="950" y1="712" x2="980" y2="712" stroke="#0f172a" stroke-width="3"/>
+  <text x="987" y="716" fill="#334155" font-size="11">GND Comum</text>
+
+  <line x1="185" y1="740" x2="215" y2="740" stroke="#ea580c" stroke-width="3"/>
+  <text x="222" y="744" fill="#334155" font-size="11">GPIO4 — RPWM (+)</text>
+
+  <line x1="385" y1="740" x2="415" y2="740" stroke="#ca8a04" stroke-width="3"/>
+  <text x="422" y="744" fill="#334155" font-size="11">GPIO5 — LPWM (-)</text>
+
+  <line x1="595" y1="740" x2="625" y2="740" stroke="#0d9488" stroke-width="3"/>
+  <text x="632" y="744" fill="#334155" font-size="11">GPIO6 — Enable (R_EN + L_EN)</text>
+
+  <text x="860" y="744" fill="#64748b" font-size="11">Bomba: usar fonte externa em B+/B- da IBT-2</text>
+</svg>

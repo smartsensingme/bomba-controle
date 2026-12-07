@@ -1,0 +1,32 @@
+dependencies:
+  embedded_pidr:
+    component_hash: a06a092f2e7ee5b3c28b32b9dde9191b95eae8e32a0ba64f00bd451c4cb4f583
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    source:
+      git: https://github.com/smartsensingme/embedded_pidr.git
+      path: .
+      type: git
+    version: 5942f56be02abe0e50d113d34665f2c64e14bdcf
+  esp_engine_driver:
+    component_hash: e6b713d7469147776e03ae952beeb74d62e147d4eee394642d2e91112700eece
+    dependencies:
+    - name: idf
+      version: '>=6.0'
+    source:
+      git: https://github.com/smartsensingme/esp-engine-driver-.git
+      path: .
+      type: git
+    version: bd5d78883419dce85228d8c22a9600335f4a6532
+  idf:
+    source:
+      type: idf
+    version: 6.0.0
+direct_dependencies:
+- embedded_pidr
+- esp_engine_driver
+- idf
+manifest_hash: 6eba97319a9cc1e44a34b05cd8c00e687e3dde9dc94d5f691e3b4e6c81714615
+target: esp32s3
+version: 3.0.0
