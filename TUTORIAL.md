@@ -110,7 +110,7 @@ No código (`main/main.c`):
 
 ## 4. Ajustando `Kp` e Depois `Ki` Direto em Malha Fechada
 
-Com `PAR_A..D` definidos, você já pode ir direto para a malha fechada (enviando **`c`** no monitor serial, mantendo **`0`** à mão caso precise parar a bomba rapidamente).
+Com `PAR_A..D` definidos, o firmware já inicia diretamente em **malha fechada** assim que é energizado (sem precisar enviar comandos pela serial).
 
 ### Passo 1 — Escolher um `Kp` inicial seguro (com `Ki = 0`)
 
@@ -128,11 +128,11 @@ Antes de ligar, zere o ganho integral e escolha um `Kp` conservador baseado na s
 
 ### Passo 2 — Verificar o sentido de bombeamento
 
-1. Posicione o potenciômetro (`V_ref`) próximo ao nível atual do tanque.
-2. Ative a malha fechada (`c`) e aumente um pouco `V_ref` (ex.: +5 cm).
+1. Posicione o potenciômetro (`V_ref`) próximo ao nível atual do tanque antes de energizar a bomba.
+2. Ligue o sistema e aumente um pouco `V_ref` (ex.: +5 cm).
 3. Observe:
    - Como `V_ref > V_s`, o comando `u` será **positivo** e o nível **precisa subir**.
-   - Se o nível **descer**, pare imediatamente (`0`) e inverta os dois fios do motor na saída da ponte H (ou troque `RPWM`/`LPWM`).
+   - Se o nível **descer**, desligue a alimentação da bomba e inverta os dois fios do motor na saída da ponte H (ou troque `RPWM`/`LPWM`).
 
 ### Passo 3 — Sintonizar `Kp` alternando `V_ref` (ainda com `Ki = 0`)
 
@@ -166,7 +166,64 @@ Dê um degrau grande em `V_ref` (ex.: de 10 cm direto para 30 cm) para forçar a
 
 ---
 
-## 5. Resumo Rápido: O Que Olhar no Relatório de 20 s
+## 5. Entendendo o Relatório Serial de 20 s
+
+A cada **20 segundos**, o Core 0 imprime um resumo estatístico de tudo que aconteceu na malha de controle durante aquela janela (aproximadamente 20.000 amostras a 1 kHz). Exemplo típico de saída:
+
+```text
+I (40012) bomba_ctrl: === Relatorio 20s | uptime=40.000 s | modo=FECHADA(PI) | Kp=5.0000 Ki=0.5000 ===
+I (40013) bomba_ctrl: DMA (janela 20.000 s): frames=20000 (1000.000 Hz) | max_pending=1 backlog=0 pool_overflow=0 read_errors=0
+I (40015) bomba_ctrl: V_ref (janela): med=20.010 V [19.980, 20.040] | V_adc_ref_med=1.551 V | inst=20.005 V
+I (40018) bomba_ctrl: V_s   (janela): med=19.998 V [19.920, 20.070] dp=0.025 V pp=0.150 V | V_adc_s_med=1.500 V | inst=20.001 V
+I (40021) bomba_ctrl: Erro  (janela): med=+0.012 V rms=0.028 V max_abs=0.085 V | inst=+0.004 V
+I (40024) bomba_ctrl: u     (janela): med=+18.420% [+15.100, +22.300]% sat=0.00% rev=0 | inst=+18.350%
+I (40027) bomba_ctrl: PI    (janela 20000 frames): P_med=+0.060% I_med=+18.360% | inst: P=+0.020% I=+18.330%
+```
+
+### O que significa cada linha
+
+1. **Cabeçalho (`=== Relatorio 20s ... ===`)**
+   - `uptime`: tempo total desde o boot da placa (em segundos).
+   - `modo`: estado da malha — `FECHADA(PI)` quando `Ki > 0`, `FECHADA(P)` quando `Ki == 0`, ou `FALHA(COAST)` se ocorreu alguma falha de atuação e a bomba foi colocada em roda livre por segurança.
+   - `Kp` / `Ki`: ganhos atualmente compilados no firmware.
+
+2. **Saúde da aquisição em tempo real (`DMA`)**
+   - `frames` e `(Hz)`: total de frames válidos lidos do ADC na janela e taxa efetiva (deve ficar em torno de **20.000 frames / 1000 Hz**).
+   - `max_pending`: máximo de notificações de DMA acumuladas antes da tarefa de controle processar (ideal: **`1`**).
+   - `backlog`: quantas vezes a tarefa de controle atrasou e encontrou mais de 1 frame esperando (ideal: **`0`**).
+   - `pool_overflow`: estouros do buffer DMA do ADC (ideal: **`0`**).
+   - `read_errors`: falhas de leitura ou timeout de frame do ADC (ideal: **`0`**).
+
+3. **Referência (`V_ref`)**
+   - `med [min, max]`: valor médio, mínimo e máximo da referência já convertida por `PAR_C`/`PAR_D` na janela de 20 s.
+   - `V_adc_ref_med`: tensão média **bruta (após calibração e filtro IIR)** lida no `GPIO 2` — útil para conferir o potenciômetro.
+   - `inst`: último valor instantâneo de `V_ref` no fim da janela.
+
+4. **Variável medida / nível (`V_s`)**
+   - `med [min, max]`: nível médio, mínimo e máximo convertido por `PAR_A`/`PAR_B`.
+   - `dp` e `pp`: **desvio-padrão** e **pico a pico** (`max - min`) de `V_s` na janela — excelente indicador de ruído do transdutor ou oscilação do nível.
+   - `V_adc_s_med`: tensão média lida no `GPIO 1` antes de `PAR_A`/`PAR_B` — útil para conferir a calibração do transdutor.
+   - `inst`: último valor instantâneo de `V_s` no fim da janela.
+
+5. **Erro de controle (`Erro = V_ref - V_s`)**
+   - `med`: **erro médio na janela** — é o principal número para avaliar o **erro de regime permanente** ao sintonizar `Ki` (deve tender a `0.000`).
+   - `rms`: erro quadrático médio (*Root Mean Square*) — mede a magnitude típica do erro mesmo quando ele oscila entre positivo e negativo.
+   - `max_abs`: maior erro absoluto ocorrido nos últimos 20 s (útil para medir *overshoot* ou pico após mudar `V_ref`).
+   - `inst`: erro instantâneo no último frame da janela.
+
+6. **Sinal de controle aplicado à bomba (`u`)**
+   - `med [min, max]`: duty cycle médio, mínimo e máximo enviado à ponte H (`-100%` a `+100%`).
+   - `sat`: porcentagem dos frames em que o controlador ficou **saturado** no limite (`±100%`).
+   - `rev`: número de **reversões de sentido** da bomba (trocas de sinal entre `+` e `-`) durante os 20 s.
+   - `inst`: comando instantâneo no fim da janela.
+
+7. **Parcelas internas do controlador (`PI`)**
+   - `P_med` / `I_med`: média das contribuições proporcional e integral na janela. Em regime permanente com `Ki > 0`, `P_med` tende a `0%` e `I_med` sustenta o esforço da bomba.
+   - `inst: P=... I=...`: valores instantâneos das parcelas proporcional e integral no último frame.
+
+---
+
+## 6. Resumo Rápido de Diagnóstico pela Telemetria
 
 | O que você vê na prática / no log | Diagnóstico | Ajuste |
 | :--- | :--- | :--- |

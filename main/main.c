@@ -2,7 +2,7 @@
  * @file main.c
  * @brief Malha de controle de nivel em tempo real (ESP32-S3-SUPERMINI / ESP-IDF v6.0).
  *
- * Fase 4: Malha fechada PI (embedded_pidr) e telemetria completa de 20 s no Core 0.
+ * Malha fechada PI (embedded_pidr) e telemetria completa de 20 s no Core 0.
  */
 
 #include <math.h>
@@ -12,7 +12,6 @@
 
 #include "driver/gpio.h"
 #include "driver/ledc.h"
-#include "driver/usb_serial_jtag.h"
 #include "embedded_pidr.h"
 #include "engine_driver.h"
 #include "esp_adc/adc_cali.h"
@@ -26,7 +25,6 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
-#include "freertos/queue.h"
 #include "freertos/task.h"
 #include "sdkconfig.h"
 #include "soc/apb_saradc_struct.h"
@@ -96,11 +94,7 @@
 
 /* Telemetria no Core 0 */
 #define APP_TELEMETRY_PERIOD_MS         20000U  /* Cadencia dos relatorios [ms] */
-#define OPEN_LOOP_STEP_PCT              50
-#define OPEN_LOOP_STEP_DURATION_US      25000000LL
-#define OPEN_LOOP_NO_REQUEST            101     /* Outside the signed percent range */
-#define CLOSED_LOOP_REQUEST             102
-#define DEMO_PLANT_PWM_MAX_DUTY          4095U
+#define DEMO_PLANT_PWM_MAX_DUTY         4095U
 
 #if CONFIG_ENGINE_CURRENT_SENSE_ENABLE
 #error "O ADC1 esta reservado a aquisicao da malha"
@@ -109,8 +103,6 @@
 static const char *TAG = "bomba_ctrl";
 static float adc_cali_lut[ADC_LUT_SIZE];
 static TaskHandle_t telemetry_task_handle;
-static QueueHandle_t step_reports;
-static atomic_int open_loop_request = OPEN_LOOP_NO_REQUEST;
 static pidr_model_t pi_model;
 static pidr_controller_t pi_controller;
 static struct engine_config engine = {
@@ -163,7 +155,7 @@ typedef struct {
     float u_inst;
     float p_inst;
     float i_inst;
-    bool pi_enabled;
+    bool actuation_fault;
 } adc_report_t;
 
 /* Core 1 owns the slot while empty. Core 0 owns it once published. */
@@ -171,15 +163,12 @@ static adc_report_t adc_report;
 static atomic_bool adc_report_ready;
 
 typedef struct {
-    float command;
-    bool pi_enabled;
-    int64_t elapsed_us;
-    float adc_level;
-    float plant_level;
-    uint32_t duty;
     esp_err_t fault;
     esp_err_t coast_error;
-} step_report_t;
+} fault_report_t;
+
+static fault_report_t fault_report;
+static atomic_bool fault_report_ready;
 
 #if DEMO_MODE
 static float plant_level = DEMO_PLANT_Y0_V;
@@ -240,22 +229,14 @@ static esp_err_t update_demo_plant(float command)
 }
 #endif
 
-static void publish_step_report(float command, bool pi_enabled, int64_t elapsed_us, float adc_level,
-                                esp_err_t fault, esp_err_t coast_error)
+static void publish_fault_report(esp_err_t fault, esp_err_t coast_error)
 {
-    const step_report_t report = {
-        .command = command,
-        .pi_enabled = pi_enabled,
-        .elapsed_us = elapsed_us,
-        .adc_level = adc_level,
-#if DEMO_MODE
-        .plant_level = plant_level,
-        .duty = plant_duty,
-#endif
-        .fault = fault,
-        .coast_error = coast_error,
-    };
-    xQueueSend(step_reports, &report, 0);
+    if (!atomic_load_explicit(&fault_report_ready, memory_order_acquire)) {
+        fault_report.fault = fault;
+        fault_report.coast_error = coast_error;
+        atomic_store_explicit(&fault_report_ready, true, memory_order_release);
+        xTaskNotifyGive(telemetry_task_handle);
+    }
 }
 
 static const char *pidr_path_name(pidr_exec_path_t path)
@@ -465,12 +446,8 @@ static void IRAM_ATTR control_loop_task(void *arg)
     bool filter_initialized = false;
     adc_report_t window = {0};
     uint32_t overflow_start = adc_pool_overflows;
-    const int64_t sample_times_us[] = {1000000, 5000000, 10000000, 20000000};
     float command = 0.0f;
     int8_t last_nonzero_sign = 0;
-    int64_t step_start = 0;
-    size_t step_sample = 0;
-    bool pi_enabled = false;
     bool actuation_fault = false;
 
     ESP_ERROR_CHECK(adc_continuous_start(adc));
@@ -513,42 +490,21 @@ static void IRAM_ATTR control_loop_task(void *arg)
 
         const int64_t now = esp_timer_get_time();
         if (!actuation_fault) {
-            int request = atomic_load_explicit(&open_loop_request, memory_order_relaxed);
-            if (request != OPEN_LOOP_NO_REQUEST) {
-                request = atomic_exchange_explicit(&open_loop_request, OPEN_LOOP_NO_REQUEST,
-                                                   memory_order_relaxed);
-            }
-            const int64_t elapsed = now - step_start;
-            if (!frame_valid || (!pi_enabled && command != 0.0f &&
-                                 elapsed >= OPEN_LOOP_STEP_DURATION_US)) {
-                request = 0;
-            }
             esp_err_t err = ESP_OK;
-            float next_command = command;
-            const bool was_pi_enabled = pi_enabled;
-            const bool manual_request = request != OPEN_LOOP_NO_REQUEST && request != CLOSED_LOOP_REQUEST;
-            const bool manual_changed = manual_request && (pi_enabled || (float)request != command);
-            if (request == CLOSED_LOOP_REQUEST && !pi_enabled) {
-                pi_enabled = true;
+            float next_command = 0.0f;
+            if (!frame_valid) {
                 last_nonzero_sign = 0;
-                err = pidr_reset(&pi_controller) == PIDR_OK ? ESP_OK : ESP_FAIL;
-            } else if (manual_changed) {
-                pi_enabled = false;
-                next_command = (float)request;
-                if (next_command == 0.0f) {
-                    last_nonzero_sign = 0;
-                } else {
-                    step_start = now;
-                    step_sample = 0;
+                if (pidr_reset(&pi_controller) != PIDR_OK) {
+                    err = ESP_FAIL;
                 }
-            }
-            if (pi_enabled && err == ESP_OK) {
+            } else {
                 if (pidr_update(&pi_controller, v_ref, v_s, &next_command) != PIDR_OK ||
                     !isfinite(next_command)) {
                     err = ESP_ERR_INVALID_RESPONSE;
                 }
                 /* A pulse shorter than one MCPWM tick is equivalent to zero duty. */
-                if (fabsf(next_command) * (float)engine.period_cycles < 100.0f) {
+                if (err == ESP_OK &&
+                    fabsf(next_command) * (float)engine.period_cycles < 100.0f) {
                     next_command = 0.0f;
                 }
             }
@@ -565,18 +521,8 @@ static void IRAM_ATTR control_loop_task(void *arg)
                 const esp_err_t coast_error = engine_driver_coast(&engine);
                 command = 0.0f;
                 last_nonzero_sign = 0;
-                pi_enabled = false;
                 actuation_fault = true;
-                publish_step_report(command, false, 0, level_filtered, err, coast_error);
-            } else if (manual_changed || pi_enabled != was_pi_enabled) {
-                const bool manual_stop = !was_pi_enabled && !pi_enabled && command == 0.0f;
-                publish_step_report(command, pi_enabled, manual_stop ? elapsed : 0,
-                                    level_filtered, ESP_OK, ESP_OK);
-            } else if (!pi_enabled && command != 0.0f &&
-                       step_sample < sizeof(sample_times_us) / sizeof(sample_times_us[0]) &&
-                       elapsed >= sample_times_us[step_sample]) {
-                ++step_sample;
-                publish_step_report(command, false, elapsed, level_filtered, ESP_OK, ESP_OK);
+                publish_fault_report(err, coast_error);
             }
         }
 
@@ -626,7 +572,7 @@ static void IRAM_ATTR control_loop_task(void *arg)
             window.sum_err2 += err_v * err_v;
             window.sum_u += command;
             window.u_inst = command;
-            if (pi_enabled) {
+            if (!actuation_fault) {
                 const float p_term = pi_controller.diagnostics.proportional;
                 const float i_term = pi_controller.diagnostics.integral;
                 window.sum_p += p_term;
@@ -638,8 +584,6 @@ static void IRAM_ATTR control_loop_task(void *arg)
                     fabsf(command) >= APP_CONTROL_OUTPUT_MAX) {
                     ++window.sat_frames;
                 }
-            } else if (fabsf(command) >= APP_CONTROL_OUTPUT_MAX) {
-                ++window.sat_frames;
             }
             const int8_t sign = (command > 0.0f) ? 1 : (command < 0.0f ? -1 : 0);
             if (sign != 0) {
@@ -657,7 +601,7 @@ static void IRAM_ATTR control_loop_task(void *arg)
             window.uptime_us = now;
             window.pool_overflow = overflows - overflow_start;
             window.elapsed_us = now - window_start;
-            window.pi_enabled = pi_enabled;
+            window.actuation_fault = actuation_fault;
             adc_report = window;
             atomic_store_explicit(&adc_report_ready, true, memory_order_release);
             window = (adc_report_t){0};
@@ -686,54 +630,19 @@ static void log_bridge_pins(void)
 
 static void adc_telemetry_task(void *arg)
 {
-    usb_serial_jtag_driver_config_t usb_config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb_config));
-
     ulTaskNotifyTake(pdFALSE, portMAX_DELAY);
     ESP_LOGI(TAG, "ADC1 (APB_SARADC): %.3f Hz/conversao | %.3f Hz/frame",
              (double)adc_conversion_hz, (double)adc_conversion_hz / ADC_CHANNEL_COUNT);
     log_bridge_pins();
-    ESP_LOGI(TAG, "USB: c ativa PI | 0 seleciona COAST | + e - aplicam +/- %d%% por %d s",
-             OPEN_LOOP_STEP_PCT, (int)(OPEN_LOOP_STEP_DURATION_US / 1000000));
 
     for (;;) {
-        ulTaskNotifyTake(pdFALSE, pdMS_TO_TICKS(20));
-        char keys[32];
-        const int received = usb_serial_jtag_read_bytes(keys, sizeof(keys), 0);
-        for (int i = 0; i < received; ++i) {
-            if (keys[i] == 'c') {
-                atomic_store_explicit(&open_loop_request, CLOSED_LOOP_REQUEST, memory_order_relaxed);
-            } else if (keys[i] == '+' || keys[i] == '-' || keys[i] == '0') {
-                const int request = keys[i] == '+' ? OPEN_LOOP_STEP_PCT :
-                                    keys[i] == '-' ? -OPEN_LOOP_STEP_PCT : 0;
-                atomic_store_explicit(&open_loop_request, request, memory_order_relaxed);
-            }
-        }
+        ulTaskNotifyTake(pdFALSE, portMAX_DELAY);
 
-        step_report_t step;
-        while (xQueueReceive(step_reports, &step, 0) == pdPASS) {
-            if (step.fault != ESP_OK) {
-                ESP_LOGE(TAG, "Falha na atuacao: %s | COAST: %s",
-                         esp_err_to_name(step.fault), esp_err_to_name(step.coast_error));
-                continue;
-            }
-            if (step.pi_enabled) {
-                ESP_LOGI(TAG, "Malha fechada ativa | u=%+.3f%%", (double)step.command);
-                log_bridge_pins();
-                continue;
-            }
-            const double elapsed_s = (double)step.elapsed_us / 1000000.0;
-#if DEMO_MODE
-            ESP_LOGI(TAG, "Degrau u=%+.0f%% t=%.3f s | V_adc_s=%.3f V | y=%.3f V duty=%u/%u",
-                     (double)step.command, elapsed_s, (double)step.adc_level,
-                     (double)step.plant_level, (unsigned)step.duty, DEMO_PLANT_PWM_MAX_DUTY);
-#else
-            ESP_LOGI(TAG, "Degrau u=%+.0f%% t=%.3f s | V_adc_s=%.3f V",
-                     (double)step.command, elapsed_s, (double)step.adc_level);
-#endif
-            if (step.elapsed_us == 0 || step.command == 0.0f) {
-                log_bridge_pins();
-            }
+        if (atomic_load_explicit(&fault_report_ready, memory_order_acquire)) {
+            const fault_report_t report = fault_report;
+            atomic_store_explicit(&fault_report_ready, false, memory_order_release);
+            ESP_LOGE(TAG, "Falha na atuacao: %s | COAST: %s",
+                     esp_err_to_name(report.fault), esp_err_to_name(report.coast_error));
         }
 
         if (!atomic_load_explicit(&adc_report_ready, memory_order_acquire)) {
@@ -743,9 +652,9 @@ static void adc_telemetry_task(void *arg)
         atomic_store_explicit(&adc_report_ready, false, memory_order_release);
         const double seconds = (double)report.elapsed_us / 1000000.0;
         const double uptime_s = (double)report.uptime_us / 1000000.0;
-        const char *mode_str = report.pi_enabled
-            ? (APP_CONTROL_KI > 0.0f ? "FECHADA(PI)" : "FECHADA(P)")
-            : (report.u_inst == 0.0f ? "COAST" : "ABERTA");
+        const char *mode_str = report.actuation_fault
+            ? "FALHA(COAST)"
+            : (APP_CONTROL_KI > 0.0f ? "FECHADA(PI)" : "FECHADA(P)");
         ESP_LOGI(TAG, "=== Relatorio 20s | uptime=%.3f s | modo=%s | Kp=%.4f Ki=%.4f ===",
                  uptime_s, mode_str, (double)APP_CONTROL_KP, (double)APP_CONTROL_KI);
         ESP_LOGI(TAG, "DMA (janela %.3f s): frames=%u (%.3f Hz) | max_pending=%u backlog=%u pool_overflow=%u read_errors=%u",
@@ -803,7 +712,7 @@ void app_main(void)
     esp_chip_info(&chip_info);
 
     ESP_LOGI(TAG, "============================================================");
-    ESP_LOGI(TAG, "  bomba-controle | Fase 4: PI e telemetria 20 s (partida em COAST)");
+    ESP_LOGI(TAG, "  bomba-controle | Malha fechada PI e telemetria 20 s");
     ESP_LOGI(TAG, "============================================================");
     ESP_LOGI(TAG, "ESP-IDF: %s | Cores: %d | CPU: %d MHz",
              esp_get_idf_version(),
@@ -849,8 +758,6 @@ void app_main(void)
 #endif
     init_adc_calibration_lut();
     init_pi_controller();
-    step_reports = xQueueCreate(8, sizeof(step_report_t));
-    ESP_ERROR_CHECK(step_reports != NULL ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreatePinnedToCore(adc_telemetry_task, "adc_telemetry",
                                           4096, NULL, 1, &telemetry_task_handle, 0) == pdPASS
                     ? ESP_OK : ESP_ERR_NO_MEM);
